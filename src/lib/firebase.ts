@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, enableMultiTabIndexedDbPersistence } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBiLAjsd3HFiObPKvLK9t98Jwe6MSOL6Q4",
@@ -13,17 +13,26 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-G8B2KDZX8T"
 };
 
-const app = initializeApp(firebaseConfig);
+// Initialize Firebase
+let app;
+try {
+    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    console.log("Firebase initialized successfully");
+} catch (error) {
+    console.error("Firebase initialization failed:", error);
+    app = initializeApp(firebaseConfig);
+}
+
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
-// Ativar persistência offline
-enableMultiTabIndexedDbPersistence(db).catch((err) => {
-    if (err.code === 'failed-precondition') {
-        console.warn('Persistência falhou: Múltiplas abas abertas.');
-    } else if (err.code === 'unimplemented') {
-        console.warn('O navegador não suporta persistência local.');
-    }
-});
+// Ativar persistência offline (opcional, pode causar problemas em iframes)
+// enableMultiTabIndexedDbPersistence(db).catch((err) => {
+//     if (err.code === 'failed-precondition') {
+//         console.warn('Persistência falhou: Múltiplas abas abertas.');
+//     } else if (err.code === 'unimplemented') {
+//         console.warn('O navegador não suporta persistência local.');
+//     }
+// });
 
 export const appId = 'egman-play-app';

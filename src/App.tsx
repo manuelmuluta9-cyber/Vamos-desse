@@ -93,6 +93,28 @@ export default function App() {
   const [telaAtual, setTelaAtual] = useState<string>('dashboard');
   const [menuAberto, setMenuAberto] = useState(false);
   const [loadingDados, setLoadingDados] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Fallback for stuck loading
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (authLoading) {
+        setAuthLoading(false);
+        setLoadError("A ligação à Cloud está a demorar mais do que o esperado. Tente atualizar a página.");
+      }
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [authLoading]);
+
+  useEffect(() => {
+    if (loadingDados && contaNegocio) {
+      const timer = setTimeout(() => {
+        setLoadingDados(false);
+        setLoadError("Os dados não estão a carregar. Verifique a sua ligação.");
+      }, 15000);
+      return () => clearTimeout(timer);
+    }
+  }, [loadingDados, contaNegocio]);
   const [transacaoSelecionada, setTransacaoSelecionada] = useState<Transacao | null>(null);
   const [gestaoStockAberta, setGestaoStockAberta] = useState(false);
 
@@ -615,7 +637,13 @@ export default function App() {
     }
   };
 
-  if (authLoading) return <div className="min-h-screen bg-gray-950 flex items-center justify-center"><div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div></div>;
+  if (authLoading) return (
+    <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 text-center">
+      <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+      <p className="text-orange-500 font-bold animate-pulse">Iniciando EGMAN PLAY...</p>
+      {loadError && <p className="mt-4 text-xs text-red-400 bg-red-400/10 p-3 rounded-lg border border-red-500/20 max-w-xs">{loadError}</p>}
+    </div>
+  );
   
   if (superAdminAberto) {
     return <SuperAdmin onSair={() => setSuperAdminAberto(false)} temaEscuro={temaEscuro} />;
@@ -623,7 +651,20 @@ export default function App() {
 
   if (!contaNegocio) return <TelaAutenticacao onCustomAuth={handleCustomAuth} erroExterno={alertaLogin} processarComprovativo={processarComprovativo} onSuperAdminClick={handleActivarSuperAdmin} />;
   if (assinatura && !assinatura.ativa) return <TelaAssinaturaExpirada razao={assinatura.razao} expiracao={assinatura.expiracao} pendente={assinatura.pendente} mensagemAdmin={assinatura.mensagemAdmin} fazerLogout={() => { setContaNegocio(null); setRole(null); }} processarComprovativo={processarComprovativo} onUpload={handleUploadComprovativoExistente} />;
-  if (loadingDados) return <div className="min-h-screen bg-gray-950 flex items-center justify-center text-orange-400 font-bold gap-3"><div className="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div> Abrindo Cloud...</div>;
+  
+  if (loadingDados) return (
+    <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 text-center">
+      <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+      <p className="text-orange-400 font-bold mb-2">Abrindo Cloud...</p>
+      <p className="text-[10px] text-gray-500 uppercase tracking-widest">Sincronizando dados de {contaNegocio}</p>
+      {loadError && (
+        <div className="mt-6 flex flex-col gap-3 items-center">
+          <p className="text-xs text-red-400 bg-red-400/10 p-3 rounded-lg border border-red-500/20 max-w-xs">{loadError}</p>
+          <button onClick={() => setLoadingDados(false)} className="text-[10px] bg-orange-600/20 text-orange-400 px-4 py-2 rounded-full border border-orange-500/30 font-bold hover:bg-orange-600/40 transition-colors">ENTRAR MESMO ASSIM</button>
+        </div>
+      )}
+    </div>
+  );
   if (!role) return <TelaSelecaoRole pinInput={pinInput} setPinInput={setPinInput} handleLoginRole={handleLoginRole} erroPin={erroPin} fazerLogout={() => { setContaNegocio(null); setRole(null); }} emailAtual={contaNegocio} funcionarios={funcionarios} />;
 
   return (
